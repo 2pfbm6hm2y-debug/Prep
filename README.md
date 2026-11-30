@@ -4,9 +4,9 @@ A home-screen app for planning meal-prep lunches for two people with different p
 
 Built around this flow: log what you buy at the supermarket, put it away, then prep lunches from your inventory.
 
-- **Stats**: average cost, calories and protein per lunch for each person, a lunch-by-lunch chart, and grocery spending by week or month.
+- **Stats**: Today shows each person's lunch against their own budget, calorie and protein goals (set in Settings). Switch to 4 weeks, 3 months or a year for averages, a lunch-by-lunch chart and grocery spending.
 - **Shop**: a basket you fill as you shop. Search an ingredient (or add a new one), enter the grams and price paid, then put everything away in the fridge, freezer or pantry.
-- **Inventory**: every purchase is its own batch with its use-by date and what you paid. Move some to the freezer, mark things used up or thrown out.
+- **Inventory**: every purchase is its own batch with its use-by date and what you paid. Move some to the freezer, fix amounts, or write off spoiled food (all or part of a batch, or every expired item in one tap). Write-offs show in Stats at what you paid.
 - **Prep**: build a lunch from your inventory with each person's amounts. "Use all" fills in the rest of an ingredient. Saving takes the amounts out of your inventory. Start from a recipe or a past lunch, and save any lunch as a recipe.
 - **Ingredients**: what you last paid, price history per ingredient, calories, protein and units like cups and tbsp.
 
@@ -26,5 +26,4 @@ After changing `index.html`, bump `VERSION` in `sw.js` (e.g. `prep-v2`) so phone
 
 ## Notes
 
-- Prices and calories are seeded with typical estimates (calories per 100 g raw). Edit the price on the Shop list at checkout and recipes stay accurate.
-- Reminders: Settings > Add to Calendar exports the next 14 days of tasks as an .ics file with alerts.
+- Prices and calories are seeded with typical estimates (calories per 100 g raw). Enter what you actually paid when you shop and costs stay accurate.

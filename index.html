@@ -84,6 +84,18 @@ h3.dh span{font:500 14px var(--sans);color:var(--mute)}
 .meter{height:10px;border-radius:5px;background:color-mix(in srgb,var(--mute) 18%,transparent);margin-top:12px;overflow:hidden}
 .meter i{display:block;height:100%;border-radius:5px;background:var(--basil)}
 .meter i.over{background:var(--tomato)}
+.meter i.warn{background:var(--amber)}
+.meter.sm{height:8px;margin-top:6px}
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.gname{font-weight:700;display:flex;align-items:center;margin-top:2px}
+.mt{margin-top:12px}
+.mth{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.mth span{font-size:14px;color:var(--mute);font-weight:600}
+.mth b{font:700 19px var(--round);white-space:nowrap}
+.mst{display:block;font-size:13px;margin-top:4px;line-height:1.3}
+.mst.good{color:var(--basil)}
+.mst.warn{color:var(--amber)}
+.mst.over{color:var(--tomato)}
 .wnav{display:flex;align-items:center;gap:8px;margin-top:14px}
 .wnav b{flex:1;text-align:center;font:700 17px var(--round)}
 .wnav .btn{width:44px;padding:0}
@@ -337,10 +349,10 @@ const SEED=[
 ['teri','Teriyaki sauce','other','g',280,4.50,100,3,'pantry',0,0,365,0,0,1,'Sauces & oil'],
 ['gochu','Gochujang','other','g',500,6.50,220,4,'pantry',0,0,365,0,0,1,'Sauces & oil'],
 ['bpep','Black pepper sauce','other','g',250,3.50,120,2,'pantry',0,0,365,0,0,1,'Sauces & oil'],
-['kwsd','Kewpie roasted sesame dressing','other','g',210,4.95,410,2.8,'fridge',60,0,365,0,0,1,'Sauces & oil'],
+['kwsd','Kewpie roasted sesame dressing','other','g',210,4.95,410,2.8,'fridge',60,0,365,0,0,0,'Sauces & oil'],
 ['honey','Honey','other','g',500,6.00,304,0.3,'pantry',0,0,730,0,0,1,'Sauces & oil'],
 ['garl','Garlic','other','g',200,1.20,149,6.4,'pantry',0,0,30,0,0,1,'Produce']];
-const SEED_V=3,SEED_ADDED={2:['mesc','pump','kwsd']};
+const SEED_V=4,SEED_ADDED={2:['mesc','pump','kwsd']};
 /* extra measuring units per ingredient: 1 unit = n grams (or n pieces). A rice cup is a rice-cooker cup. */
 const SEED_UNITS={rice:[['cup',150]],brice:[['cup',150]],swpot:[['pc',200]],potato:[['pc',170]],broc:[['head',400]],caps:[['pc',160]],carr:[['pc',100]],onion:[['pc',150]],ctom:[['pc',15]],
  garl:[['clove',5]],tofu:[['block',300]],edam:[['cup',150]],fmix:[['cup',130]],mesc:[['cup',25]],pump:[['cup',116]],
@@ -357,9 +369,9 @@ const SEED_REC=[
 
 /* state */
 const fresh=()=>({v:1,seedV:SEED_V,onboarded:false,
- settings:{target:5,people:[{id:'p1',name:'Me'},{id:'p2',name:'Partner'}]},
+ settings:{people:[{id:'p1',name:'Me',goal:{budget:5,kcal:600,prot:30}},{id:'p2',name:'Partner',goal:{budget:5,kcal:600,prot:30}}]},
  ings:seedIngs(),recipes:JSON.parse(JSON.stringify(SEED_REC)),lunches:[],stock:[],low:{},basket:[],trips:[],waste:[],
- ui:{tab:'stats',ptab:'lunches',period:'4w',metric:'cost'}});
+ ui:{tab:'stats',ptab:'lunches',period:'today',metric:'cost'}});
 let state,canStore=true;
 function load(){
  try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);if(s&&s.v===1){const f=fresh();return {...f,...s,seedV:s.seedV||1,settings:{...f.settings,...s.settings},ui:{...f.ui,...(s.ui||{})}};}}}catch(e){canStore=false;}
@@ -373,6 +385,7 @@ const eaters=s=>(s.eaters||[]).map(PER).filter(Boolean);
 const canKeep=(ing,l)=>l==='fridge'||(l==='freezer'?ing.freeze||ing.store==='freezer':ing.store==='pantry'||ing.life.pantry>0);
 const lifeOf=(ing,loc)=>ing.life[loc]||ing.life[ing.store]||(loc==='freezer'?90:loc==='pantry'?180:3);
 const lastUC=ing=>ing.price/ing.pack;
+const G=p=>(p&&p.goal)||{budget:5,kcal:600,prot:30};
 const sD=s=>{const d=pd(s);return d.getDate()+' '+MON[d.getMonth()];};
 
 /* units */
@@ -400,6 +413,7 @@ function migrate(){const v=state.seedV||1;
  if(v<SEED_V){const all=seedIngs();
   for(let n=v+1;n<=SEED_V;n++)for(const id of SEED_ADDED[n]||[])if(!state.ings.some(i=>i.id===id)){const i=all.find(x=>x.id===id);if(i)state.ings.push(i);}
   if(v<3)for(const i of state.ings)if(!i.units&&SEED_UNITS[i.id])i.units=seedUnits(i.id);
+  if(v<4){const k=ING('kwsd');if(k){k.staple=false;k.store='fridge';}state.ui.period='today';}
   state.seedV=SEED_V;}
  for(const r of state.recipes)for(const it of r.items){if(it.amts)continue;const ing=ING(it.ing);it.unit=ing?baseU(ing):'g';it.amts={};
   for(const p of state.settings.people)it.amts[p.id]=ing?Math.round(oldPortion(it.amt,ing,p)*100)/100:it.amt;
@@ -413,6 +427,7 @@ function migrate(){const v=state.seedV||1;
   delete state.sessions;}
  for(const b of state.stock)if(b.uc==null){const i=ING(b.ing);b.uc=i?lastUC(i):0;}
  for(const k of ['basket','waste','trips'])if(!Array.isArray(state[k]))state[k]=[];
+ for(const p of state.settings.people)if(!p.goal)p.goal={budget:+state.settings.target||5,kcal:600,prot:30};delete state.settings.target;
  const tm={today:'stats',meals:'prep',week:'prep',kitchen:'inv',recipes:'ings'};if(tm[state.ui.tab])state.ui.tab=tm[state.ui.tab];
  for(const k of ['done','trip','lastTrip'])delete state[k];for(const k of ['shopTime','morning','night','shopDay'])delete state.settings[k];
  save();}
@@ -515,16 +530,40 @@ function colChart(o){return el=>{const W=el.clientWidth,H=el.clientHeight;if(!W|
  svg.addEventListener('pointermove',show);svg.addEventListener('pointerdown',show);svg.addEventListener('pointerleave',()=>{tip.hidden=true;svg.querySelectorAll('.bar').forEach(b=>b.style.opacity='1');});};}
 
 /* views */
-const PERIODS={'4w':['4 weeks',28],'3m':['3 months',91],'1y':['12 months',365]};
+const PERIODS={'today':['Today',1],'4w':['4 weeks',28],'3m':['3 months',91],'1y':['12 months',365,'1 year']};
+function meter(kind,val,goal){
+ const d=val-goal;let cls='good',txt;
+ const gm='S$'+(goal%1?goal.toFixed(2):goal);
+ if(kind==='cost'){if(d>.005){cls='over';txt=money(d)+' over '+gm+' budget';}else txt=money(-d)+' under '+gm+' budget';}
+ else if(kind==='kcal'){const k=Math.round(Math.abs(d));if(Math.abs(d)<=goal*.05)txt='On the '+goal+' kcal goal';else if(d<0)txt=k+' under '+goal+' kcal goal';else{cls=d<=goal*.15?'warn':'over';txt=k+' over '+goal+' kcal goal';}}
+ else{if(val>=goal-.05)txt='Met the '+goal+' g goal';else{cls='warn';txt=fP(goal-val)+' g short of '+goal+' g';}}
+ const lbl={cost:'Cost',kcal:'Calories',prot:'Protein'}[kind],v=kind==='cost'?money(val):kind==='kcal'?Math.round(val)+' kcal':fP(val)+' g';
+ return '<div class="mt"><div class="mth"><span>'+lbl+'</span><b>'+v+'</b></div><div class="meter sm" aria-hidden="true"><i class="'+(cls==='good'?'':cls)+'" style="width:'+(goal>0?Math.min(100,val/goal*100):0)+'%"></i></div><small class="mst '+cls+'">'+txt+'</small></div>';}
+function vToday(){
+ const t=today(),ps=state.settings.people;let h=seg('period','today',Object.entries(PERIODS).map(([k,v])=>[k,v[2]||v[0]]));
+ let L=state.lunches.filter(l=>l.date===t),last=null;
+ if(!L.length){const past=state.lunches.filter(l=>l.date<t).sort((a,b)=>cmp(b.date,a.date));if(past.length){last=past[0].date;L=state.lunches.filter(l=>l.date===last);}}
+ if(!L.length)return h+'<div class="panel" style="margin-top:14px"><b>No lunches yet</b><p class="muted" style="margin:4px 0 10px">Prep a lunch from your inventory to see its cost, calories and protein against each person\'s goals.</p><button class="btn pri" data-act="newlunch">Prep a lunch</button></div>';
+ h+='<h3 class="dh">'+(last?'Last lunch':'Today\'s lunch')+'<span>'+esc(names(L.map(lName)))+(last?', '+fD(last):'')+'</span></h3>';
+ if(last)h+='<p class="muted" style="margin:0 0 4px">Nothing logged for today yet.</p>';
+ h+='<div class="goals">'+ps.map((p,i)=>{const ate=L.filter(l=>(l.eaters||[]).includes(p.id)),s={cost:0,kcal:0,prot:0},g=G(p);
+  for(const l of ate){const x=stats(l,p);s.cost+=x.cost;s.kcal+=x.kcal;s.prot+=x.prot;}
+  return '<div><div class="gname"><i class="dot" style="background:'+PCOL[i%2]+'"></i>'+esc(p.name)+'</div>'+(ate.length?meter('cost',s.cost,g.budget)+meter('kcal',s.kcal,g.kcal)+meter('prot',s.prot,g.prot):'<p class="muted">Not eating this one.</p>')+'</div>';}).join('')+'</div>';
+ h+='<div class="btns">'+L.map(l=>'<button class="btn sm" data-act="lunch" data-id="'+l.id+'">Edit '+esc(lName(l))+'</button>').join('')+(last?'<button class="btn sm pri" data-act="newlunch">Prep today\'s lunch</button>':'')+'</div>';
+ h+='<p class="hint">Goals are per person, per lunch. Set them in Settings.</p>';
+ const m=t.slice(0,7),spent=state.trips.filter(x=>x.date.slice(0,7)===m).reduce((a,x)=>a+(+x.total||0),0),wo=state.waste.filter(x=>x.date.slice(0,7)===m).reduce((a,x)=>a+x.cost,0),nl=state.lunches.filter(l=>l.date.slice(0,7)===m).length;
+ h+='<h3 class="dh">This month</h3><div class="kpis"><div><div class="big">'+money(spent)+'</div><small>Groceries</small></div><div><div class="big">'+nl+'</div><small>Lunches prepped</small></div></div><div class="mini"><span>In your inventory <b>'+money(invValue())+'</b></span><span>Written off <b>'+money(wo)+'</b></span></div>';
+ return h;}
 function vStats(){
- const t=today(),per=state.ui.period in PERIODS?state.ui.period:'4w',start=addD(t,-(PERIODS[per][1]-1)),ps=state.settings.people,tg=+state.settings.target||5;
+ const t=today(),per=state.ui.period in PERIODS?state.ui.period:'4w',start=addD(t,-(PERIODS[per][1]-1)),ps=state.settings.people;
+ if(per==='today')return vToday();
  const L=state.lunches.filter(l=>l.date>=start&&l.date<=t).sort((a,b)=>cmp(a.date,b.date)||cmp(a.id,b.id));
- let h=seg('period',per,Object.entries(PERIODS).map(([k,v])=>[k,v[0]]));
+ let h=seg('period',per,Object.entries(PERIODS).map(([k,v])=>[k,v[2]||v[0]]));
  const avg=ps.map(p=>{const a=L.filter(l=>(l.eaters||[]).includes(p.id)).map(l=>stats(l,p));const n=a.length,m=k=>n?a.reduce((x,y)=>x+y[k],0)/n:0;return {p,n,cost:m('cost'),kcal:m('kcal'),prot:m('prot')};});
  h+='<h3 class="dh">Per lunch<span>average, '+L.length+' lunch'+(L.length===1?'':'es')+'</span></h3>';
  if(!L.length)h+='<div class="panel"><b>No lunches yet</b><p class="muted" style="margin:4px 0 10px">Prep a lunch from your inventory and its cost, calories and protein show up here.</p><button class="btn pri" data-act="newlunch">Prep a lunch</button></div>';
  else{
-  h+='<div class="tot">'+avg.map(a=>'<div><span>'+esc(a.p.name)+'</span><b class="'+(a.cost>tg?'over':'')+'">'+(a.n?money(a.cost):'None')+'</b><small>'+(a.n?Math.round(a.kcal)+' kcal, '+fP(a.prot)+' g protein':'no lunches')+'</small></div>').join('')+'</div>';
+  h+='<div class="tot">'+avg.map(a=>'<div><span>'+esc(a.p.name)+'</span><b class="'+(a.cost>G(a.p).budget?'over':'')+'">'+(a.n?money(a.cost):'None')+'</b><small>'+(a.n?Math.round(a.kcal)+' kcal, '+fP(a.prot)+' g protein':'no lunches')+'</small></div>').join('')+'</div>';
   const M={cost:['Cost',v=>money(v),v=>'S$'+(Math.round(v*100)/100)],kcal:['Calories',v=>Math.round(v)+' kcal',v=>String(Math.round(v))],prot:['Protein',v=>fP(v)+' g',v=>Math.round(v)+' g']},mt=state.ui.metric in M?state.ui.metric:'cost';
   h+='<div class="panel"><div class="chead"><b>'+M[mt][0]+' per lunch</b></div>'+seg('metric',mt,Object.entries(M).map(([k,v])=>[k,v[0]]))+
    '<div class="legend">'+ps.map((p,i)=>'<span><i style="background:'+PCOL[i%2]+'"></i>'+esc(p.name)+'</span>').join('')+'</div><div class="fig" id="c-lunch"></div>'+
@@ -538,7 +577,7 @@ function vStats(){
  const trips=state.trips.filter(x=>x.date>=start&&x.date<=t),spent=trips.reduce((a,x)=>a+(+x.total||0),0);
  const waste=state.waste.filter(x=>x.date>=start).reduce((a,x)=>a+x.cost,0),eaten=L.reduce((a,l)=>a+eaters(l).reduce((b,p)=>b+stats(l,p).cost,0),0);
  h+='<h3 class="dh">Groceries<span>'+PERIODS[per][0].replace(/^\d+ /,m=>'last '+m)+'</span></h3><div class="kpis"><div><div class="big">'+money(spent)+'</div><small>Spent, '+trips.length+' trip'+(trips.length===1?'':'s')+'</small></div><div><div class="big">'+money(invValue())+'</div><small>Still in your inventory</small></div></div>'+
-  '<div class="mini"><span>Eaten in lunches <b>'+money(eaten)+'</b></span><span>Thrown out <b>'+money(waste)+'</b></span></div>';
+  '<div class="mini"><span>Eaten in lunches <b>'+money(eaten)+'</b></span><span>Written off <b>'+money(waste)+'</b></span></div>';
  if(trips.length){let bx=[],bv=[],bt=[];
   if(per==='1y'){for(let k=11;k>=0;k--){const d=pd(t);d.setDate(1);d.setMonth(d.getMonth()-k);const m=iso(d).slice(0,7);bx.push(MON[d.getMonth()]);bt.push(MONL[d.getMonth()]+' '+d.getFullYear());bv.push(state.trips.filter(x=>x.date.slice(0,7)===m).reduce((a,x)=>a+(+x.total||0),0));}}
   else{const wk=per==='4w'?4:13;for(let k=wk-1;k>=0;k--){const a=addD(t,-(7*k+6)),b=addD(t,-7*k);bx.push(sD(a));bt.push(sD(a)+' to '+sD(b));bv.push(state.trips.filter(x=>x.date>=a&&x.date<=b).reduce((s2,x)=>s2+(+x.total||0),0));}}
@@ -563,6 +602,9 @@ function stockRow(b){const ing=ING(b.ing);if(!ing)return '';
 function vInv(){
  let h='';
  if(state.basket.length)h+='<div class="note amb"><b>'+state.basket.length+' item'+(state.basket.length>1?'s':'')+' in your basket</b><span>Put them away to add them here.</span><div class="btns"><button class="btn sm pri" data-act="putaway">Put away</button></div></div>';
+ const ex=state.stock.filter(b=>b.useBy<today());
+ if(ex.length)h+='<div class="note"><b>'+ex.length+' expired item'+(ex.length>1?'s':'')+', worth '+money(ex.reduce((a,b)=>a+b.qty*(b.uc||0),0))+'</b><span>'+esc(names(ex.map(b=>low(ING(b.ing)))))+'.</span><div class="btns"><button class="btn sm warn" data-act="woexp">Write them off</button></div></div>';
+ if(state.stock.length)h+='<p class="hint" style="margin:12px 0 0">Tap an item to write it off, move it to the freezer or fix the amount.</p>';
  if(!state.stock.length&&!state.basket.length)h+='<div class="panel" style="margin-top:14px"><b>Nothing here yet</b><p class="muted" style="margin:4px 0 10px">Log what you buy in Shop, then put it away. It shows up here with its use-by date and what you paid.</p><button class="btn pri" data-act="buynew">Log groceries</button></div>';
  for(const loc of ['fridge','freezer','pantry']){const list=state.stock.filter(p=>p.loc===loc).sort(sortB);if(!list.length&&!state.stock.length)continue;
   h+='<h3 class="dh">'+LOCS[loc]+'<span>'+(list.length?list.length+' item'+(list.length>1?'s':'')+', '+money(list.reduce((a,b)=>a+b.qty*(b.uc||0),0)):'')+'</span></h3>'+(list.length?list.map(stockRow).join(''):'<div class="empty">Empty.</div>');}
@@ -572,7 +614,7 @@ function vInv(){
  return h;
 }
 function vPrep(){
- const pt=state.ui.ptab==='recipes'?'recipes':'lunches',ps=state.settings.people,tg=+state.settings.target||5;
+ const pt=state.ui.ptab==='recipes'?'recipes':'lunches',ps=state.settings.people;
  let h=seg('ptab',pt,[['lunches','Lunches'],['recipes','Recipes']]);
  if(pt==='lunches'){
   h+='<div class="btns"><button class="btn pri wide" data-act="newlunch">+ Prep a lunch</button></div>';
@@ -583,7 +625,7 @@ function vPrep(){
    h+='<button class="row" data-act="lunch" data-id="'+l.id+'"><div><b>'+esc(lName(l))+'</b><span>'+fD(l.date)+'</span>'+eaters(l).map(p=>{const s=stats(l,p);return '<span><i class="dot" style="background:'+PCOL[ps.indexOf(p)%2]+'"></i>'+esc(p.name)+' '+money(s.cost)+', '+Math.round(s.kcal)+' kcal, '+fP(s.prot)+' g protein</span>';}).join('')+'</div></button>';}
  }else{
   h+='<p class="hint" style="margin:12px 0 0">Lunches you make again. Save one when you prep it, or make one here. Costs use your latest prices.</p>';
-  h+=state.recipes.map(r=>'<button class="row" data-act="rec" data-id="'+r.id+'"><div><b>'+esc(r.name)+'</b><span>'+ps.map(p=>{const s=stats(r,p);return esc(p.name)+' '+money(s.cost)+', '+Math.round(s.kcal)+' kcal, '+fP(s.prot)+' g protein';}).join('<br>')+'</span></div>'+(()=>{const c=stats(r,ps[0]).cost;return '<em class="chip '+(c>tg?'bad':'ok')+'">'+money(c)+'</em>';})()+'</button>').join('');
+  h+=state.recipes.map(r=>'<button class="row" data-act="rec" data-id="'+r.id+'"><div><b>'+esc(r.name)+'</b><span>'+ps.map(p=>{const s=stats(r,p);return esc(p.name)+' '+money(s.cost)+', '+Math.round(s.kcal)+' kcal, '+fP(s.prot)+' g protein';}).join('<br>')+'</span></div>'+(()=>{const c=stats(r,ps[0]).cost;return '<em class="chip '+(c>G(ps[0]).budget?'bad':'ok')+'">'+money(c)+'</em>';})()+'</button>').join('');
   h+='<div class="btns"><button class="btn pri" data-act="rec" data-id="">+ New recipe</button></div>';
  }
  return h;
@@ -598,7 +640,7 @@ function vIngs(){
  return h;
 }
 function head(tab){
- if(tab==='stats')return ['Stats','Last '+(PERIODS[state.ui.period]||PERIODS['4w'])[0]];
+ if(tab==='stats')return ['Stats',state.ui.period==='today'?fL(today()):'Last '+(PERIODS[state.ui.period]||PERIODS['4w'])[0]];
  if(tab==='shop')return ['Shop',state.basket.length?state.basket.length+' in your basket':'Log what you buy'];
  if(tab==='inv')return ['Inventory',state.stock.length?'Worth '+money(invValue()):'Empty'];
  if(tab==='prep'){const m=today().slice(0,7),n=state.lunches.filter(l=>l.date.slice(0,7)===m).length;return ['Prep',n+' lunch'+(n===1?'':'es')+' this month'];}
@@ -679,8 +721,8 @@ const haveFor=iid=>sheetCtx.pool.filter(b=>b.ing===iid).reduce((a,b)=>a+b.qty,0)
 function ucMapFor(c){const m={};if(c.type!=='meal')return m;
  for(const [iid,need] of Object.entries(req({items:c.d.items,eaters:c.d.eaters}))){const ing=ING(iid);if(ing.staple){m[iid]=lastUC(ing);continue;}const r=fifo(iid,need,c.pool);m[iid]=(r.cost+r.short*lastUC(ing))/need;}
  return m;}
-function recCalc(){const c=sheetCtx,ps=colsP(),tg=+state.settings.target||5,um=ucMapFor(c);
- $('#calc').innerHTML=ps.length?'<div class="tot" style="grid-template-columns:repeat('+ps.length+',minmax(0,1fr))">'+ps.map(p=>{const st=stats(c.d,p,um);return '<div><span>'+esc(p.name)+'</span><b class="'+(st.cost>tg?'over':'')+'">'+money(st.cost)+'</b><small>'+Math.round(st.kcal)+' kcal, '+fP(st.prot)+' g protein</small></div>';}).join('')+'</div>':'<span class="muted">Pick who\'s eating.</span>';
+function recCalc(){const c=sheetCtx,ps=colsP(),um=ucMapFor(c);
+ $('#calc').innerHTML=ps.length?'<div class="tot" style="grid-template-columns:repeat('+ps.length+',minmax(0,1fr))">'+ps.map(p=>{const st=stats(c.d,p,um);return '<div><span>'+esc(p.name)+'</span><b class="'+(st.cost>G(p).budget?'over':'')+'">'+money(st.cost)+'</b><small>'+Math.round(st.kcal)+' kcal, '+fP(st.prot)+' g protein</small></div>';}).join('')+'</div>':'<span class="muted">Pick who\'s eating.</span>';
  c.d.items.forEach((it,i)=>{const ing=ING(it.ing);if(!ing)return;const uc=um[ing.id]!=null?um[ing.id]:c.type==='meal'&&it.uc!=null?it.uc:lastUC(ing);
   for(const p of ps){const cE=document.querySelector('[data-c="'+i+':'+p.id+'"]'),nE=document.querySelector('[data-n="'+i+':'+p.id+'"]');if(!cE||!nE)continue;
    const a=+it.amts[p.id]||0;if(!(a>0)){cE.textContent='';nE.textContent='Not in '+(p===state.settings.people[0]?'yours':'theirs');continue;}
@@ -753,8 +795,9 @@ function ingSheet(id){
 function ingUnits(){const c=sheetCtx,b=$('#i-unit').value==='pc'?'pcs':'g';
  $('#i-units').innerHTML=c.units.map((x,k)=>'<div class="urow"><input data-uf="u" data-k="'+k+'" value="'+esc(x.u)+'" placeholder="cup" aria-label="Unit name"><span>=</span><input data-uf="g" data-k="'+k+'" type="text" inputmode="decimal" value="'+(x.g||'')+'" placeholder="150" aria-label="Amount in '+b+'"><span>'+b+'</span><button class="x" data-act="rmunit" data-k="'+k+'" aria-label="Remove unit">'+XSM+'</button></div>').join('');}
 function stockSheet(id){const p=state.stock.find(x=>x.id===id);if(!p)return;const ing=ING(p.ing),u=ing.unit==='pc'?'pieces':'grams';
- const body='<p class="muted" style="margin:0">'+LOCS[p.loc]+', bought '+fD(p.added)+' at '+money(perVal(ing,p.uc||0))+' '+perLbl(ing)+', keeps until '+fD(p.useBy)+(p.note?', '+esc(p.note):'')+'.</p><label class="f">Amount left, '+u+'<input id="k-qty" type="text" inputmode="decimal" value="'+Math.round(p.qty*10)/10+'"></label>'+
- '<div class="btns"><button class="btn pri" data-act="ksave">Save</button><button class="btn" data-act="kdel" data-w="0">Used up</button><button class="btn warn" data-act="kdel" data-w="1">Thrown out</button></div>'+
+ const body='<p class="muted" style="margin:0">'+LOCS[p.loc]+', bought '+fD(p.added)+' at '+money(perVal(ing,p.uc||0))+' '+perLbl(ing)+', keeps until '+fD(p.useBy)+(p.note?', '+esc(p.note):'')+'.</p>'+
+ '<h4 class="gh">Write off</h4><p class="hint" style="margin:2px 0 0">For anything spoiled or thrown away. It counts as written off in Stats, at what you paid.</p><div class="grid2" style="align-items:end"><label class="f" style="margin-top:6px">Amount, '+u+'<input id="k-wo" type="text" inputmode="decimal" value="'+Math.round(p.qty*10)/10+'"></label><button class="btn warn" data-act="kwo">Write off</button></div>'+
+ '<h4 class="gh">Correct the amount</h4><label class="f" style="margin-top:6px">Amount left, '+u+'<input id="k-qty" type="text" inputmode="decimal" value="'+Math.round(p.qty*10)/10+'"></label><div class="btns"><button class="btn pri" data-act="ksave">Save</button><button class="btn" data-act="kdel" data-w="0">Used up, remove it</button></div>'+
  '<h4 class="gh">Move some or all</h4><label class="f" style="margin-top:6px">Amount to move, '+u+'<input id="k-mv" type="text" inputmode="decimal" value="'+Math.round(p.qty*10)/10+'"></label><div class="btns">'+Object.keys(LOCS).filter(l=>l!==p.loc&&canKeep(ing,l)).map(l=>'<button class="btn sm" data-act="kmove" data-loc="'+l+'">To the '+LOCS[l].toLowerCase()+'</button>').join('')+'</div>';
  openSheet(ing.name,body,{type:'stock',id});}
 function addStockSheet(){
@@ -764,8 +807,9 @@ function addStockSheet(){
  openSheet('Add something you have',body,{type:'add'});}
 function settingsSheet(){
  const st=state.settings;
- const body='<div class="grid2">'+st.people.map((p,i)=>'<label class="f" style="margin-top:0">'+(i?'Second person':'You')+'<input id="p-name-'+i+'" value="'+esc(p.name)+'"></label>').join('')+'</div>'+
- '<label class="f">Target cost per lunch, S$<input id="st-target" type="number" inputmode="decimal" step="0.1" value="'+st.target+'"></label>'+
+ const body=st.people.map((p,i)=>{const g=G(p);return '<div class="panel" style="margin-top:'+(i?12:0)+'px"><label class="f" style="margin-top:0">'+(i?'Second person':'You')+'<input id="p-name-'+i+'" value="'+esc(p.name)+'"></label>'+
+  '<div class="grid4" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f">Budget, S$<input id="p-b-'+i+'" type="text" inputmode="decimal" value="'+g.budget+'"></label><label class="f">Calories<input id="p-k-'+i+'" type="text" inputmode="decimal" value="'+g.kcal+'"></label><label class="f">Protein, g<input id="p-p-'+i+'" type="text" inputmode="decimal" value="'+g.prot+'"></label></div></div>';}).join('')+
+ '<p class="hint">All per lunch. A lunch at or under budget shows its cost in green, over budget in red.</p>'+
  '<div class="btns"><button class="btn pri" data-act="stsave">Save settings</button></div>'+
  '<h3 class="dh">Backup</h3><p class="muted" style="margin:0">Everything stays on this phone'+(canStore?'':' (storage is unavailable here, so data resets when you close it)')+'. Export a backup now and then.</p><div class="btns"><button class="btn" data-act="export">Export backup</button><button class="btn" data-act="copy">Copy backup</button><label class="btn" for="imp">Import</label><input id="imp" type="file" accept=".json,application/json" class="sr"></div>'+
  '<div class="btns" style="margin-top:22px"><button class="btn warn" data-act="reset">Start over</button></div>';
@@ -801,7 +845,7 @@ function sampleData(){const t=today(),a=addD(t,-7),ps=state.settings.people.map(
  const trip=(date,list)=>{const rec={date,total:0,items:[]};for(const [iid,qty,paid,loc] of list){rec.total+=paid;rec.items.push({ing:iid,qty,paid});const ing=ING(iid);ing.price=Math.round(paid/qty*ing.pack*100)/100;addStock(iid,qty,loc,loc==='freezer'?'frozen '+fD(date):'',date,paid/qty);}rec.total=Math.round(rec.total*100)/100;state.trips.unshift(rec);};
  trip(a,[['chth',520,6.50,'freezer'],['broc',400,2.40,'fridge'],['rice',5000,13.50,'pantry']]);
  const r=REC('r1');if(r){const l={id:uid(),date:addD(t,-5),name:r.name,items:tmpl(r.items),eaters:ps,from:r.id,used:[]};commitLunch(l);state.lunches.push(l);}
- trip(t,[['chth',500,6.90,'fridge'],['egg',10,3.60,'fridge'],['swpot',1000,3.00,'pantry']]);}
+ trip(t,[['chth',500,6.90,'fridge'],['egg',10,3.60,'fridge'],['swpot',1000,3.00,'pantry'],['kwsd',210,4.95,'fridge']]);}
 function finishOnboard(){
  const p=state.settings.people,v=id=>$(id).value;
  p[0].name=v('#o-n0').trim()||'Me';p[1].name=v('#o-n1').trim()||'Partner';
@@ -874,6 +918,10 @@ const A={
   if(q>=p.qty-.01){p.loc=loc;p.useBy=addD(t,lifeOf(ing,loc));p.note=note;}
   else{p.qty-=q;state.stock.push({id:uid(),ing:p.ing,qty:q,loc,added:p.added,useBy:addD(t,lifeOf(ing,loc)),note,uc:p.uc});}
   save();closeSheet();render();toast(fq(q,ing)+' moved to the '+LOCS[loc].toLowerCase());},
+ kwo:()=>{const p=state.stock.find(x=>x.id===sheetCtx.id);if(!p)return;const ing=ING(p.ing);let q=parseAmt($('#k-wo').value);if(!(q>0)){toast('Enter an amount to write off');return;}q=Math.min(q,p.qty);
+  const snap=JSON.stringify(state),cost=q*(p.uc||0);state.waste.push({date:today(),ing:p.ing,qty:q,cost});p.qty-=q;state.stock=state.stock.filter(x=>x.qty>.01);save();closeSheet();render();toast('Wrote off '+fq(q,ing)+', '+money(cost),undoTo(snap));},
+ woexp:()=>{const t=today(),ex=state.stock.filter(b=>b.useBy<t);if(!ex.length)return;const snap=JSON.stringify(state);let tot=0;
+  for(const b of ex){const c=b.qty*(b.uc||0);tot+=c;state.waste.push({date:t,ing:b.ing,qty:b.qty,cost:c});}state.stock=state.stock.filter(b=>b.useBy>=t);save();render();toast('Wrote off '+ex.length+' item'+(ex.length>1?'s':'')+', '+money(tot),undoTo(snap));},
  ksave:()=>{const p=state.stock.find(x=>x.id===sheetCtx.id),q=parseAmt($('#k-qty').value);if(!p)return;if(!(q>=0)){toast('Enter an amount');return;}if(q<=.01)state.stock=state.stock.filter(x=>x!==p);else p.qty=q;save();closeSheet();render();},
  kdel:b=>{const snap=JSON.stringify(state),p=state.stock.find(x=>x.id===sheetCtx.id);if(!p)return;
   if(b.dataset.w==='1')state.waste.push({date:today(),ing:p.ing,qty:p.qty,cost:p.qty*(p.uc||0)});
@@ -903,7 +951,7 @@ const A={
   if(n){toast('Used in '+n+' recipe'+(n>1?'s or lunches':' or lunch')+', so it stays');return;}
   state.ings=state.ings.filter(i=>i.id!==id);state.stock=state.stock.filter(p=>p.ing!==id);state.basket=state.basket.filter(x=>x.ing!==id);delete state.low[id];save();closeSheet();render();},
  /* settings */
- stsave:()=>{const st=state.settings;st.people.forEach((p,i)=>{p.name=$('#p-name-'+i).value.trim()||p.name;});const tg=num($('#st-target').value);if(tg>0)st.target=tg;save();closeSheet();render();toast('Settings saved');},
+ stsave:()=>{const st=state.settings;st.people.forEach((p,i)=>{p.name=$('#p-name-'+i).value.trim()||p.name;const g={...G(p)},b=parseAmt($('#p-b-'+i).value),k=parseAmt($('#p-k-'+i).value),q=parseAmt($('#p-p-'+i).value);if(b>0)g.budget=b;if(k>0)g.kcal=Math.round(k);if(q>0)g.prot=Math.round(q*10)/10;p.goal=g;});save();closeSheet();render();toast('Settings saved');},
  export:()=>shareFile('prep-backup-'+today()+'.json','application/json',JSON.stringify(state)),
  copy:async()=>{try{await navigator.clipboard.writeText(JSON.stringify(state));toast('Backup copied');}catch(e){toast('Copy isn\'t available here');}},
  reset:b=>{if(b.dataset.armed){const snap=JSON.stringify(state);state=fresh();save();closeSheet();lastTab=null;render();toast('Started over',()=>{state=JSON.parse(snap);save();$('#ob').innerHTML='';render();});return;}b.dataset.armed=1;b.textContent='Tap again to erase everything';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Start over';}},3500);},
