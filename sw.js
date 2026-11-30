@@ -1,6 +1,6 @@
 // Prep service worker: keeps the app working offline.
 // Bump VERSION whenever you change index.html so phones pick up the new version.
-const VERSION = 'prep-v16';
+const VERSION = 'prep-v17';
 const FILES = ['./', './index.html', './manifest.webmanifest', './lunchboxes-180.png', './lunchboxes-192.png', './lunchboxes-512.png'];
 
 self.addEventListener('install', e => {
