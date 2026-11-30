@@ -56,7 +56,7 @@ h1,h2,h3,h4{font-family:var(--round);text-wrap:balance}
 .brand{font-family:var(--label);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:500}
 .icon-btn{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--mute);flex:none;padding:0}
 .icon-btn svg.i{width:22px;height:22px}
-.tabs{position:fixed;left:0;right:0;bottom:calc(0px - var(--gap,0px));z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--tabs-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:0 max(env(safe-area-inset-right,0px),calc(50% - 280px)) env(safe-area-inset-bottom,0px) max(env(safe-area-inset-left,0px),calc(50% - 280px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--tabs-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:0 max(env(safe-area-inset-right,0px),calc(50% - 280px)) env(safe-area-inset-bottom,0px) max(env(safe-area-inset-left,0px),calc(50% - 280px))}
 .tabs button{border:0;background:none;color:var(--mute);font:600 11px/1.2 var(--sans);height:var(--tabh);display:grid;justify-items:center;align-content:center;gap:3px;padding:0}
 .tabs button svg.i{width:22px;height:22px}
 .tabs button[aria-current=page]{color:var(--accent)}
@@ -275,7 +275,7 @@ details.notes summary{cursor:pointer;font-weight:600;color:var(--accent);min-hei
 .ticket.done{opacity:.7}
 
 /* sheets */
-.scrim{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,var(--apph,100%));z-index:30;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:30;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--paper);width:100%;max-width:560px;max-height:92%;overflow-y:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));animation:up .22s ease-out}
 .sheet::before{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
 .shh{display:flex;align-items:center;gap:10px;padding:2px 0 4px}
@@ -283,12 +283,12 @@ details.notes summary{cursor:pointer;font-weight:600;color:var(--accent);min-hei
 .shh button{width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mute);display:grid;place-items:center}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}*{transition:none!important}}
-.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(var(--tabh) + 18px + env(safe-area-inset-bottom,0px) - var(--gap,0px));transform:translateY(20px);opacity:0;pointer-events:none;z-index:40;background:var(--ink);color:var(--paper);border-radius:12px;padding:11px 16px;display:flex;gap:14px;align-items:center;font-size:14px;transition:.2s;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(var(--tabh) + 18px + env(safe-area-inset-bottom,0px));transform:translateY(20px);opacity:0;pointer-events:none;z-index:40;background:var(--ink);color:var(--paper);border-radius:12px;padding:11px 16px;display:flex;gap:14px;align-items:center;font-size:14px;transition:.2s;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast.on{opacity:1;transform:none;pointer-events:auto}
 .toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
 
 /* welcome */
-.ob{position:fixed;top:0;left:0;right:0;height:var(--apph,100%);z-index:50;background:var(--paper);color:var(--ink);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 28px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.ob{position:fixed;inset:0;z-index:50;background:var(--paper);color:var(--ink);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 28px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .ob .in{max-width:528px;margin:0 auto;display:grid;gap:12px;justify-items:start}
 .ob .in>*{margin:0}
 .ob .mark{width:64px;height:64px;border-radius:16px;box-shadow:var(--shadow)}
@@ -397,7 +397,7 @@ const SEED=[
 ['kwsd','Kewpie roasted sesame dressing','other','g',210,4.95,410,2.8,'fridge',60,0,365,0,0,0,'Sauces & oil'],
 ['honey','Honey','other','g',500,6.00,304,0.3,'pantry',0,0,730,0,0,1,'Sauces & oil'],
 ['garl','Garlic','other','g',200,1.20,149,6.4,'pantry',0,0,30,0,0,1,'Produce']];
-const APP_V=18,SEED_V=4,SEED_ADDED={2:['mesc','pump','kwsd']};
+const APP_V=19,SEED_V=4,SEED_ADDED={2:['mesc','pump','kwsd']};
 /* extra measuring units per ingredient: 1 unit = n grams (or n pieces). A rice cup is a rice-cooker cup. */
 const SEED_UNITS={rice:[['cup',150]],brice:[['cup',150]],swpot:[['pc',200]],potato:[['pc',170]],broc:[['head',400]],caps:[['pc',160]],carr:[['pc',100]],onion:[['pc',150]],ctom:[['pc',15]],
  garl:[['clove',5]],tofu:[['block',300]],edam:[['cup',150]],fmix:[['cup',130]],mesc:[['cup',25]],pump:[['cup',116]],
@@ -1035,17 +1035,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetCtx!==null)clo
  else if(e.target.id==='b-qty'){e.preventDefault();const p=$('#b-paid');if(p){p.focus();p.select();}}
  else if(e.target.id==='b-paid'){e.preventDefault();A.buyadd();}});
 
-/* Screen height. On iPhone home-screen apps, iOS can shrink the page by the status bar's height after the
-   keyboard has been open, leaving a blank strip at the bottom for the rest of the session. A home-screen app
-   always fills the screen, so size the app to the screen there instead of trusting the shrunken viewport. */
+/* Home-screen installs that draw under the status bar: when a page is too short to scroll, iOS leaves the
+   status bar's height off the bottom of the screen and cuts off the tab bar. Keep every page at least a
+   pixel taller than the screen so iOS always lays it out full height. */
 const vv=window.visualViewport,RS=document.documentElement.style;
 const IS_APP=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
 const probe=document.createElement('div');probe.style.cssText='position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';document.body.appendChild(probe);
 const safeTop=()=>probe.offsetHeight;
-/* drawn under the status bar in portrait: the app should be exactly as tall as the screen */
-const fullH=()=>{const w=innerWidth,h=innerHeight;return IS_APP&&safeTop()>0&&Math.abs(w-screen.width)<2&&screen.height>w?Math.max(h,screen.height):h;};
+const minH=()=>IS_APP&&safeTop()>0?Math.max(screen.height,screen.width,innerHeight)+1:0;
 const kbUp=()=>!!vv&&vv.height<innerHeight-80;
-function vvFix(){const H=fullH();RS.setProperty('--apph',H+'px');RS.setProperty('--gap',Math.max(0,H-innerHeight)+'px');
+function vvFix(){const m=minH();document.body.style.minHeight=m?m+'px':'';
  if(!vv)return;  /* keyboard up: keep sheets in the part you can see */
  if(kbUp()){RS.setProperty('--vvh',vv.height+'px');RS.setProperty('--vvt',vv.offsetTop+'px');}else{RS.removeProperty('--vvh');RS.removeProperty('--vvt');}}
 if(vv){vv.addEventListener('resize',vvFix);vv.addEventListener('scroll',vvFix);}
@@ -1057,7 +1056,7 @@ vvFix();
 document.addEventListener('focusin',e=>{const t=e.target,sh=t.closest&&t.closest('.sheet');if(!sh||!/^(INPUT|TEXTAREA)$/.test(t.tagName))return;
  setTimeout(()=>{if(document.activeElement!==t)return;const a=sh.getBoundingClientRect(),b=t.getBoundingClientRect(),pad=16;
   if(b.bottom>a.bottom-pad)sh.scrollTop+=b.bottom-a.bottom+pad;else if(b.top<a.top+pad)sh.scrollTop-=a.top+pad-b.top;},350);});
-const appInfo=()=>'Version '+APP_V+'. Screen '+screen.height+', page '+innerHeight+', app '+fullH()+', top inset '+safeTop()+', home-screen app '+(IS_APP?'yes':'no')+'.';
+const appInfo=()=>'Version '+APP_V+'. Screen '+screen.height+', page '+innerHeight+', min '+minH()+', top inset '+safeTop()+', home-screen app '+(IS_APP?'yes':'no')+'.';
 
 /* boot */
 state=load();migrate();
