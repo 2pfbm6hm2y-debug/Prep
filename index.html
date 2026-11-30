@@ -33,7 +33,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--basil) 55%,transparent);outline-offset:2px}
-.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:var(--apph,100%)}
 .top{background:var(--head);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
 .top .in{max-width:640px;margin:0 auto;display:flex;align-items:flex-end;gap:12px}
 .top h1{margin:0;font:700 32px/1.05 var(--round);letter-spacing:-.02em}
@@ -179,17 +179,17 @@ select{-webkit-appearance:none;appearance:none;background:var(--bg) url("data:im
 .bar span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar i{display:block;height:8px;border-radius:4px;background:var(--basil)}
 .bar em{font-style:normal;white-space:nowrap;color:var(--mute)}
-.scrim{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:30;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,var(--apph,100%));z-index:30;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:94%;overflow-y:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));animation:up .22s ease-out}
 .shh{display:flex;align-items:center;gap:10px;padding:6px 0 4px}
 .shh b{flex:1;font:700 20px var(--round)}
 .shh button{width:44px;height:44px;border:0;border-radius:50%;background:var(--card);display:grid;place-items:center}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
-.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(70px + env(safe-area-inset-bottom,0px));transform:translateY(20px);opacity:0;pointer-events:none;z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:15px;transition:.2s;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(70px + env(safe-area-inset-bottom,0px) - var(--gap,0px));transform:translateY(20px);opacity:0;pointer-events:none;z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:14px;align-items:center;font-size:15px;transition:.2s;max-width:calc(100% - 32px)}
 .toast.on{opacity:1;transform:none;pointer-events:auto}
 .toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
-.ob{position:fixed;inset:0;z-index:50;background:var(--head);color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 32px) 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.ob{position:fixed;top:0;left:0;right:0;height:var(--apph,100%);z-index:50;background:var(--head);color:#fff;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 32px) 20px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .ob .in{max-width:520px;margin:0 auto}
 .ob h1{font:700 44px/1.05 var(--round);margin:0 0 8px;letter-spacing:-.02em}
 .ob h2{font:700 24px/1.2 var(--round);margin:22px 0 10px}
@@ -536,7 +536,7 @@ function meter(kind,val,goal){
  const gm='S$'+(goal%1?goal.toFixed(2):goal);
  if(kind==='cost'){if(d>.005){cls='over';txt=money(d)+' over '+gm+' budget';}else txt=money(-d)+' under '+gm+' budget';}
  else if(kind==='kcal'){const k=Math.round(Math.abs(d));if(Math.abs(d)<=goal*.05)txt='On the '+goal+' kcal goal';else if(d<0)txt=k+' under '+goal+' kcal goal';else{cls=d<=goal*.15?'warn':'over';txt=k+' over '+goal+' kcal goal';}}
- else{if(val>=goal-.05)txt='Met the '+goal+' g goal';else{cls='warn';txt=fP(goal-val)+' g short of '+goal+' g';}}
+ else{if(fP(val)>=goal)txt='Met the '+goal+' g goal';else{cls='warn';txt=fP(goal-val)+' g short of '+goal+' g';}}
  const lbl={cost:'Cost',kcal:'Calories',prot:'Protein'}[kind],v=kind==='cost'?money(val):kind==='kcal'?Math.round(val)+' kcal':fP(val)+' g';
  return '<div class="mt"><div class="mth"><span>'+lbl+'</span><b>'+v+'</b></div><div class="meter sm" aria-hidden="true"><i class="'+(cls==='good'?'':cls)+'" style="width:'+(goal>0?Math.min(100,val/goal*100):0)+'%"></i></div><small class="mst '+cls+'">'+txt+'</small></div>';}
 function vToday(){
@@ -989,10 +989,20 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetCtx!==null)clo
  else if(e.target.id==='b-qty'){e.preventDefault();const p=$('#b-paid');if(p){p.focus();p.select();}}
  else if(e.target.id==='b-paid'){e.preventDefault();A.buyadd();}});
 
-/* keep sheets above the on-screen keyboard: size the overlay to the visible part of the screen */
-const vv=window.visualViewport;
-function vvFix(){if(!vv)return;const r=document.documentElement.style;r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px');}
-if(vv){vv.addEventListener('resize',vvFix);vv.addEventListener('scroll',vvFix);vvFix();}
+/* Screen height. On iPhone home-screen apps, iOS can shrink the page by the status bar's height after the
+   keyboard has been open, leaving a blank strip at the bottom for the rest of the session. A home-screen app
+   always fills the screen, so size the app to the screen there instead of trusting the shrunken viewport. */
+const vv=window.visualViewport,RS=document.documentElement.style;
+const fullH=()=>{const w=innerWidth,h=innerHeight;return navigator.standalone&&Math.abs(w-screen.width)<2&&screen.height>w?Math.max(h,screen.height):h;};
+function vvFix(){const H=fullH();RS.setProperty('--apph',H+'px');RS.setProperty('--gap',Math.max(0,H-innerHeight)+'px');
+ if(!vv)return;const kb=vv.height<innerHeight-80;  /* keyboard up: keep sheets in the part you can see */
+ if(kb){RS.setProperty('--vvh',vv.height+'px');RS.setProperty('--vvt',vv.offsetTop+'px');}else{RS.removeProperty('--vvh');RS.removeProperty('--vvt');}}
+/* after the keyboard closes, nudge iOS to measure the screen again */
+function remeasure(){vvFix();if(!navigator.standalone||innerHeight>=fullH()-2)return;const a=$('.app'),m=$('#main'),y=m.scrollTop;a.style.display='none';void a.offsetHeight;a.style.display='';m.scrollTop=y;vvFix();}
+if(vv){vv.addEventListener('resize',vvFix);vv.addEventListener('scroll',vvFix);}
+addEventListener('resize',vvFix);addEventListener('orientationchange',()=>setTimeout(vvFix,300));addEventListener('pageshow',vvFix);
+document.addEventListener('focusout',()=>setTimeout(()=>{const t=document.activeElement;if(!t||!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))remeasure();},400));
+vvFix();
 document.addEventListener('focusin',e=>{const t=e.target;if(!t.closest||!t.closest('.sheet')||!/^(INPUT|TEXTAREA)$/.test(t.tagName))return;setTimeout(()=>{if(document.activeElement===t)t.scrollIntoView({block:'nearest',behavior:'smooth'});},350);});
 
 /* boot */
