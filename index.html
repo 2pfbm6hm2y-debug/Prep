@@ -352,7 +352,7 @@ const SEED=[
 ['kwsd','Kewpie roasted sesame dressing','other','g',210,4.95,410,2.8,'fridge',60,0,365,0,0,0,'Sauces & oil'],
 ['honey','Honey','other','g',500,6.00,304,0.3,'pantry',0,0,730,0,0,1,'Sauces & oil'],
 ['garl','Garlic','other','g',200,1.20,149,6.4,'pantry',0,0,30,0,0,1,'Produce']];
-const SEED_V=4,SEED_ADDED={2:['mesc','pump','kwsd']};
+const APP_V=16,SEED_V=4,SEED_ADDED={2:['mesc','pump','kwsd']};
 /* extra measuring units per ingredient: 1 unit = n grams (or n pieces). A rice cup is a rice-cooker cup. */
 const SEED_UNITS={rice:[['cup',150]],brice:[['cup',150]],swpot:[['pc',200]],potato:[['pc',170]],broc:[['head',400]],caps:[['pc',160]],carr:[['pc',100]],onion:[['pc',150]],ctom:[['pc',15]],
  garl:[['clove',5]],tofu:[['block',300]],edam:[['cup',150]],fmix:[['cup',130]],mesc:[['cup',25]],pump:[['cup',116]],
@@ -812,7 +812,8 @@ function settingsSheet(){
  '<p class="hint">All per lunch. A lunch at or under budget shows its cost in green, over budget in red.</p>'+
  '<div class="btns"><button class="btn pri" data-act="stsave">Save settings</button></div>'+
  '<h3 class="dh">Backup</h3><p class="muted" style="margin:0">Everything stays on this phone'+(canStore?'':' (storage is unavailable here, so data resets when you close it)')+'. Export a backup now and then.</p><div class="btns"><button class="btn" data-act="export">Export backup</button><button class="btn" data-act="copy">Copy backup</button><label class="btn" for="imp">Import</label><input id="imp" type="file" accept=".json,application/json" class="sr"></div>'+
- '<div class="btns" style="margin-top:22px"><button class="btn warn" data-act="reset">Start over</button></div>';
+ '<div class="btns" style="margin-top:22px"><button class="btn warn" data-act="reset">Start over</button></div>'+
+ '<p class="hint" style="margin-top:22px">'+appInfo()+'</p>';
  openSheet('Settings',body,{type:'set'});}
 
 /* exports */
@@ -993,24 +994,41 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetCtx!==null)clo
    keyboard has been open, leaving a blank strip at the bottom for the rest of the session. A home-screen app
    always fills the screen, so size the app to the screen there instead of trusting the shrunken viewport. */
 const vv=window.visualViewport,RS=document.documentElement.style;
-const fullH=()=>{const w=innerWidth,h=innerHeight;return navigator.standalone&&Math.abs(w-screen.width)<2&&screen.height>w?Math.max(h,screen.height):h;};
+const IS_APP=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+const probe=document.createElement('div');probe.style.cssText='position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';document.body.appendChild(probe);
+const safeTop=()=>probe.offsetHeight;
+/* drawn under the status bar in portrait: the app should be exactly as tall as the screen */
+const fullH=()=>{const w=innerWidth,h=innerHeight;return IS_APP&&safeTop()>0&&Math.abs(w-screen.width)<2&&screen.height>w?Math.max(h,screen.height):h;};
+const kbUp=()=>!!vv&&vv.height<innerHeight-80;
 function vvFix(){const H=fullH();RS.setProperty('--apph',H+'px');RS.setProperty('--gap',Math.max(0,H-innerHeight)+'px');
- if(!vv)return;const kb=vv.height<innerHeight-80;  /* keyboard up: keep sheets in the part you can see */
- if(kb){RS.setProperty('--vvh',vv.height+'px');RS.setProperty('--vvt',vv.offsetTop+'px');}else{RS.removeProperty('--vvh');RS.removeProperty('--vvt');}}
-/* after the keyboard closes, nudge iOS to measure the screen again */
-function remeasure(){vvFix();if(!navigator.standalone||innerHeight>=fullH()-2)return;const a=$('.app'),m=$('#main'),y=m.scrollTop;a.style.display='none';void a.offsetHeight;a.style.display='';m.scrollTop=y;vvFix();}
+ if(!vv)return;  /* keyboard up: keep sheets in the part you can see */
+ if(kbUp()){RS.setProperty('--vvh',vv.height+'px');RS.setProperty('--vvt',vv.offsetTop+'px');}else{RS.removeProperty('--vvh');RS.removeProperty('--vvt');}}
+/* the page itself never scrolls (only its lists do), so undo any shift iOS leaves behind */
+const unscroll=()=>{if(window.scrollY||window.scrollX)window.scrollTo(0,0);};
+/* after the keyboard closes, put the page back and nudge iOS to measure the screen again */
+function remeasure(){unscroll();vvFix();if(!IS_APP||innerHeight>=fullH()-2)return;const a=$('.app'),m=$('#main'),y=m.scrollTop;a.style.display='none';void a.offsetHeight;a.style.display='';m.scrollTop=y;vvFix();}
 if(vv){vv.addEventListener('resize',vvFix);vv.addEventListener('scroll',vvFix);}
-addEventListener('resize',vvFix);addEventListener('orientationchange',()=>setTimeout(vvFix,300));addEventListener('pageshow',vvFix);
+addEventListener('resize',vvFix);addEventListener('orientationchange',()=>setTimeout(vvFix,300));addEventListener('pageshow',()=>{unscroll();vvFix();});
+addEventListener('scroll',()=>{if(!kbUp())unscroll();},{passive:true});
 document.addEventListener('focusout',()=>setTimeout(()=>{const t=document.activeElement;if(!t||!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))remeasure();},400));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)remeasure();});
 vvFix();
-document.addEventListener('focusin',e=>{const t=e.target;if(!t.closest||!t.closest('.sheet')||!/^(INPUT|TEXTAREA)$/.test(t.tagName))return;setTimeout(()=>{if(document.activeElement===t)t.scrollIntoView({block:'nearest',behavior:'smooth'});},350);});
+/* bring a field into view by scrolling only its sheet, never the page */
+document.addEventListener('focusin',e=>{const t=e.target,sh=t.closest&&t.closest('.sheet');if(!sh||!/^(INPUT|TEXTAREA)$/.test(t.tagName))return;
+ setTimeout(()=>{if(document.activeElement!==t)return;const a=sh.getBoundingClientRect(),b=t.getBoundingClientRect(),pad=16;
+  if(b.bottom>a.bottom-pad)sh.scrollTop+=b.bottom-a.bottom+pad;else if(b.top<a.top+pad)sh.scrollTop-=a.top+pad-b.top;},350);});
+const appInfo=()=>'Version '+APP_V+'. Screen '+screen.height+', page '+innerHeight+', app '+fullH()+', top inset '+safeTop()+', home-screen app '+(IS_APP?'yes':'no')+'.';
 
 /* boot */
 state=load();migrate();
 render();
 let day=today();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&today()!==day){day=today();render();}});
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ /* when a new version takes over, reload once so it shows straight away */
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload();}});
+ navigator.serviceWorker.register('sw.js').catch(()=>{});}
 window.prepDebug={state:()=>state,fifo:(i,n)=>fifo(i,n,state.stock)};
 }
 </script>
