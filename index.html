@@ -238,6 +238,9 @@ details.notes summary{cursor:pointer;font-weight:600;color:var(--accent);min-hei
 .prow{border-top:1px solid var(--line);padding:10px 0}
 .pt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .pt span{color:var(--mute);font-size:14px;white-space:nowrap}
+.tname{display:flex;flex-direction:column;gap:1px}
+.tname span{color:var(--mute);font-size:13.5px}
+.iblk.rm b{color:var(--mute);text-decoration:line-through}
 .prow small{display:block;margin-top:4px;font-size:13px}
 .prow.pt{padding:8px 0;font-size:14px}
 
@@ -397,7 +400,7 @@ const SEED=[
 ['kwsd','Kewpie roasted sesame dressing','other','g',210,4.95,410,2.8,'fridge',60,0,365,0,0,0,'Sauces & oil'],
 ['honey','Honey','other','g',500,6.00,304,0.3,'pantry',0,0,730,0,0,1,'Sauces & oil'],
 ['garl','Garlic','other','g',200,1.20,149,6.4,'pantry',0,0,30,0,0,1,'Produce']];
-const APP_V=19,SEED_V=4,SEED_ADDED={2:['mesc','pump','kwsd']};
+const APP_V=20,SEED_V=4,SEED_ADDED={2:['mesc','pump','kwsd']};
 /* extra measuring units per ingredient: 1 unit = n grams (or n pieces). A rice cup is a rice-cooker cup. */
 const SEED_UNITS={rice:[['cup',150]],brice:[['cup',150]],swpot:[['pc',200]],potato:[['pc',170]],broc:[['head',400]],caps:[['pc',160]],carr:[['pc',100]],onion:[['pc',150]],ctom:[['pc',15]],
  garl:[['clove',5]],tofu:[['block',300]],edam:[['cup',150]],fmix:[['cup',130]],mesc:[['cup',25]],pump:[['cup',116]],
@@ -639,7 +642,8 @@ function vShop(){
  const rs=Object.keys(state.low).map(ING).filter(Boolean);
  if(rs.length)h+='<h3 class="dh">Staples running low</h3>'+rs.map(i=>'<button class="row" data-act="buynew" data-id="'+i.id+'"><div><b>'+esc(i.name)+'</b><span>Last paid '+money(i.price)+' for '+fq(i.pack,i)+'</span></div>'+(inB.has(i.id)?'<em class="chip plain">In basket</em>':'<em class="chip ok">+ Add</em>')+'</button>').join('');
  if(state.trips.length){const m=t.slice(0,7),mt=state.trips.filter(x=>x.date.slice(0,7)===m).reduce((a,x)=>a+(+x.total||0),0);
-  h+='<h3 class="dh">Past trips<span>'+money(mt)+' this month</span></h3>'+state.trips.slice(0,8).map(x=>'<div class="row"><div><b>'+fD(x.date)+'</b><span>'+esc(names((x.items||[]).map(i=>{const g=ING(i.ing);return g?low(g):'item';})))+'</span></div><b>'+money(x.total)+'</b></div>').join('');}
+  h+='<h3 class="dh">Past trips<span>'+money(mt)+' this month</span></h3>'+state.trips.slice(0,8).map((x,i)=>'<button class="row" data-act="trip" data-i="'+i+'"><div><b>'+fD(x.date)+'</b><span>'+esc(names((x.items||[]).map(i=>{const g=ING(i.ing);return g?low(g):'item';})))+'</span></div><b>'+money(x.total)+'</b></button>').join('')+
+  '<p class="hint">Typed a wrong amount or price? Tap the trip to fix it.</p>';}
  return h;
 }
 function stockRow(b){const ing=ING(b.ing);if(!ing)return '';
@@ -703,6 +707,29 @@ function render(){
  if(!state.onboarded&&!$('#ob').innerHTML)onboard(1);
 }
 
+/* past trips: fix a wrong amount or price after putting things away */
+function tripSheet(i){const t=state.trips[i];if(!t)return;
+ openSheet('Trip, '+fD(t.date),'<div id="tb"></div>',{type:'trip',i,date:t.date,rows:(t.items||[]).map(x=>({ing:x.ing,qty:x.qty,paid:x.paid,rm:false}))});renderTrip();}
+const tripRate=(r,ing)=>r.qty>0&&r.paid>=0?money(perVal(ing,r.paid/r.qty))+' '+perLbl(ing):'';
+const tripTot=()=>sheetCtx.rows.reduce((a,r)=>a+(r.rm?0:+r.paid||0),0);
+function renderTrip(){const c=sheetCtx,el=$('#tb');if(!c||!el)return;
+ el.innerHTML='<p class="hint" style="margin-top:0">Your inventory, price history and the cost of lunches that used these update to match.</p>'+c.rows.map((r,k)=>{const ing=ING(r.ing);if(!ing)return '';const pc=ing.unit==='pc';
+  return '<div class="iblk'+(r.rm?' rm':'')+'"><div class="itop" style="align-items:center"><div class="tname"><b>'+esc(ing.name)+'</b><span id="tr-r'+k+'">'+(r.rm?'Removed from this trip':tripRate(r,ing))+'</span></div>'+
+   (r.rm?'<button class="link" data-act="trkeep" data-k="'+k+'">Undo</button>':'<button class="x" data-act="trrm" data-k="'+k+'" aria-label="Remove '+esc(ing.name)+' from this trip">'+XSM+'</button>')+'</div>'+
+   (r.rm?'':'<div class="grid2"><label class="f" style="margin-top:8px">Bought, '+(pc?'pieces':'grams')+'<input data-tq="'+k+'" type="text" inputmode="decimal" autocomplete="off" value="'+Math.round(r.qty*10)/10+'"></label><label class="f" style="margin-top:8px">Price paid, S$<input data-tp="'+k+'" type="text" inputmode="decimal" autocomplete="off" value="'+(+r.paid).toFixed(2)+'"></label></div>')+'</div>';}).join('')+
+  '<div class="stick"><div class="pt" style="margin-bottom:8px"><span>Trip total</span><b id="tr-tot">'+money(tripTot())+'</b></div><button class="btn pri wide" data-act="trsave">Save changes</button></div>';}
+/* apply a corrected purchase (or its removal) to the batches it became and the lunches that ate them */
+function fixPurchase(t,x,nw){const ing=ING(x.ing);if(!ing||ing.staple||!(x.qty>0))return;
+ const oldUC=x.paid/x.qty,newUC=nw?nw.paid/nw.qty:oldUC;
+ const mine=b=>b.ing===x.ing&&((x.bid&&b.id===x.bid)||(b.added===t.date&&Math.abs((b.uc||0)-oldUC)<1e-6));
+ if(!nw){state.stock=state.stock.filter(b=>!mine(b));return;}
+ for(const l of state.lunches){let dc=0;for(const u of l.used||[])if(mine(u)){dc+=u.qty*(newUC-(u.uc||0));u.uc=newUC;}
+  if(Math.abs(dc)>1e-9){const need=req(l)[x.ing];if(need>0)for(const it of l.items)if(it.ing===x.ing&&it.uc!=null)it.uc+=dc/need;}}
+ const bs=state.stock.filter(mine);for(const b of bs)b.uc=newUC;
+ let d=nw.qty-x.qty;
+ if(d>.01){if(bs.length)bs[0].qty+=d;else addStock(x.ing,d,ing.store,'',t.date,newUC);}
+ else if(d<-.01){for(const b of bs){const q=Math.min(b.qty,-d);b.qty-=q;d+=q;if(d>-.01)break;}state.stock=state.stock.filter(b=>b.qty>.01);}}
+
 /* shop: log what you buy */
 function buySheet(o){o=o||{};const b=o.bid&&state.basket.find(x=>x.id===o.bid);
  openSheet(b?'Edit item':'Add what you bought','<div id="bb"></div>',{type:'buy',step:b||o.ing?'qty':'search',q:'',ing:b?b.ing:o.ing||null,bid:b?b.id:null});renderBuy();}
@@ -750,7 +777,13 @@ function renderPut(){const c=sheetCtx,t=today();let tot=0;
 
 /* prep a lunch from inventory, and the recipe editor; both use the same ingredient rows */
 const colsP=()=>sheetCtx.type==='meal'?state.settings.people.filter(p=>sheetCtx.d.eaters.includes(p.id)):state.settings.people;
-function ingOptions(sel){return Object.keys(CATS).map(c=>'<optgroup label="'+CATS[c]+'">'+state.ings.filter(i=>i.cat===c).sort((a,b)=>cmp(a.name,b.name)).map(i=>'<option value="'+i.id+'"'+(i.id===sel?' selected':'')+'>'+esc(i.name)+'</option>').join('')+'</optgroup>').join('');}
+/* ingredient picker: what you have in your inventory comes first, then everything else by type */
+function ingOptions(sel){const pool=(sheetCtx&&sheetCtx.pool)||state.stock,have={};
+ for(const b of pool)if(b.qty>.5)have[b.ing]=(have[b.ing]||0)+b.qty;
+ const opt=i=>'<option value="'+i.id+'"'+(i.id===sel?' selected':'')+'>'+esc(i.name)+(have[i.id]?', '+fq(have[i.id],i):'')+'</option>';
+ const inv=state.ings.filter(i=>have[i.id]).sort((a,b)=>cmp(a.name,b.name));
+ return (inv.length?'<optgroup label="In your inventory">'+inv.map(opt).join('')+'</optgroup>':'')+
+  Object.keys(CATS).map(c=>{const l=state.ings.filter(i=>i.cat===c&&!have[i.id]).sort((a,b)=>cmp(a.name,b.name));return l.length?'<optgroup label="'+CATS[c]+'">'+l.map(opt).join('')+'</optgroup>':'';}).join('');}
 function recRows(){const c=sheetCtx,d=c.d,ps=colsP(),cols='grid-template-columns:repeat('+Math.max(1,ps.length)+',minmax(0,1fr))';
  $('#r-rows').innerHTML=d.items.map((it,i)=>{const ing=ING(it.ing);if(!ing)return '';
   return '<div class="rrow"><div class="rhead"><label class="pick"><span>'+esc(ing.name)+'</span>'+CHEV+'<select data-f="ing" data-i="'+i+'" aria-label="Change ingredient, now '+esc(ing.name)+'">'+ingOptions(it.ing)+'</select></label>'+
@@ -888,7 +921,7 @@ function onboard(step){
   '<button class="btn pri" data-act="obgo">Start</button></div></div></div>';}
 }
 function sampleData(){const t=today(),a=addD(t,-7),ps=state.settings.people.map(p=>p.id);
- const trip=(date,list)=>{const rec={date,total:0,items:[]};for(const [iid,qty,paid,loc] of list){rec.total+=paid;rec.items.push({ing:iid,qty,paid});const ing=ING(iid);ing.price=Math.round(paid/qty*ing.pack*100)/100;addStock(iid,qty,loc,loc==='freezer'?'frozen '+fD(date):'',date,paid/qty);}rec.total=Math.round(rec.total*100)/100;state.trips.unshift(rec);};
+ const trip=(date,list)=>{const rec={date,total:0,items:[]};for(const [iid,qty,paid,loc] of list){rec.total+=paid;const ing=ING(iid);ing.price=Math.round(paid/qty*ing.pack*100)/100;const b=addStock(iid,qty,loc,loc==='freezer'?'frozen '+fD(date):'',date,paid/qty);rec.items.push({ing:iid,qty,paid,bid:b.id});}rec.total=Math.round(rec.total*100)/100;state.trips.unshift(rec);};
  trip(a,[['chth',520,6.50,'freezer'],['broc',400,2.40,'fridge'],['rice',5000,13.50,'pantry']]);
  const r=REC('r1');if(r){const l={id:uid(),date:addD(t,-5),name:r.name,items:tmpl(r.items),eaters:ps,from:r.id,used:[]};commitLunch(l);state.lunches.push(l);}
  trip(t,[['chth',500,6.90,'fridge'],['egg',10,3.60,'fridge'],['swpot',1000,3.00,'pantry'],['kwsd',210,4.95,'fridge']]);}
@@ -928,13 +961,28 @@ const A={
   c.step='search';c.q='';c.ing=null;renderBuy();toast('Added '+low(ing));},
  buyrm:()=>{const snap=JSON.stringify(state);state.basket=state.basket.filter(x=>x.id!==sheetCtx.bid);save();closeSheet();render();toast('Removed',undoTo(snap));},
  putaway:()=>putSheet(),
+ trip:b=>tripSheet(+b.dataset.i),
+ trrm:b=>{sheetCtx.rows[+b.dataset.k].rm=true;renderTrip();},
+ trkeep:b=>{sheetCtx.rows[+b.dataset.k].rm=false;renderTrip();},
+ trsave:()=>{const c=sheetCtx,t=state.trips[c.i];if(!t||t.date!==c.date){closeSheet();return;}
+  if(c.rows.some(r=>!r.rm&&!(r.qty>0&&r.paid>=0))){toast('Enter an amount and price for each item');return;}
+  const snap=JSON.stringify(state),touched=new Set();
+  t.items.forEach((x,k)=>{const r=c.rows[k];if(!r)return;const paid=Math.round(r.paid*100)/100;
+   if(!r.rm&&Math.abs(r.qty-x.qty)<.01&&Math.abs(paid-x.paid)<.005)return;
+   fixPurchase(t,x,r.rm?null:{qty:r.qty,paid});touched.add(x.ing);
+   if(r.rm)x.gone=true;else{x.qty=r.qty;x.paid=paid;}});
+  if(!touched.size){closeSheet();return;}
+  t.items=t.items.filter(x=>!x.gone);t.total=Math.round(t.items.reduce((a,x)=>a+(+x.paid||0),0)*100)/100;
+  if(!t.items.length)state.trips.splice(c.i,1);
+  for(const iid of touched){const ing=ING(iid),lg=priceLog(iid);if(ing&&lg.length)ing.price=Math.round(lg[lg.length-1].uc*ing.pack*100)/100;}
+  save();closeSheet();render();toast(t.items.length?'Trip updated':'Trip removed',undoTo(snap));},
  ploc:b=>{sheetCtx.locs[b.dataset.id]=b.dataset.loc;renderPut();},
  putdone:()=>{const c=sheetCtx,t=today(),snap=JSON.stringify(state),rec={date:t,total:0,items:[]};
   for(const x of state.basket){const ing=ING(x.ing);if(!ing)continue;
    if(x.qty>0&&x.paid>=0)ing.price=Math.round(x.paid/x.qty*ing.pack*100)/100;
-   rec.total+=+x.paid||0;rec.items.push({ing:ing.id,qty:x.qty,paid:x.paid});
+   rec.total+=+x.paid||0;const it={ing:ing.id,qty:x.qty,paid:x.paid};rec.items.push(it);
    if(ing.staple){delete state.low[ing.id];continue;}
-   const loc=c.locs[x.id]||ing.store;addStock(ing.id,x.qty,loc,loc==='freezer'?'frozen '+fD(t):'',t,x.qty>0?x.paid/x.qty:lastUC(ing));}
+   const loc=c.locs[x.id]||ing.store;it.bid=addStock(ing.id,x.qty,loc,loc==='freezer'?'frozen '+fD(t):'',t,x.qty>0?x.paid/x.qty:lastUC(ing)).id;}
   rec.total=Math.round(rec.total*100)/100;state.trips.unshift(rec);state.basket=[];
   state.ui.tab='inv';closeSheet();save();render();toast('Added to your inventory',undoTo(snap));},
  /* prep */
@@ -1027,6 +1075,8 @@ document.addEventListener('change',e=>{const t=e.target,c=sheetCtx;
 document.addEventListener('input',e=>{const t=e.target,c=sheetCtx;if(!c)return;
  if(c.type==='buy'&&t.id==='b-q'){c.q=t.value;buyList();return;}
  if(c.type==='buy'&&(t.id==='b-qty'||t.id==='b-paid')&&c.step==='qty'){buyRate();return;}
+ if(c.type==='trip'&&(t.dataset.tq||t.dataset.tp)){const k=+(t.dataset.tq||t.dataset.tp),r=c.rows[k],v=parseAmt(t.value);
+  if(t.dataset.tq)r.qty=v;else r.paid=v;const ing=ING(r.ing),el=$('#tr-r'+k);if(el)el.textContent=tripRate(r,ing);$('#tr-tot').textContent=money(tripTot());return;}
  if(isRows()&&t.dataset.f==='amt'){c.d.items[+t.dataset.i].amts[t.dataset.p]=parseAmt(t.value)||0;recCalc();return;}
  if(c.type==='ing'&&t.dataset.uf){c.units[+t.dataset.k][t.dataset.uf]=t.value;}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetCtx!==null)closeSheet();
